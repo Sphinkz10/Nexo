@@ -4,7 +4,7 @@ name: Testes
 on:
   push:
     branches: [main]
-    paths: ['index.tsx', 'tests/**', '.github/workflows/testes.yml']
+    paths: ['index.tsx', 'server/**', 'web/**', 'tests/**', 'Dockerfile', '.github/workflows/testes.yml']
   workflow_dispatch:
 
 jobs:

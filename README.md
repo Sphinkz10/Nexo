@@ -8,8 +8,9 @@ Versão online: https://nexo-app-production-12c22c2d.up.railway.app
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `index.tsx` | Servidor (Bun + PostgreSQL) e os ecrãs do Controlo e do Técnico, num único ficheiro |
-| `Dockerfile` | Como o Railway constrói e arranca o servidor |
+| `server/` | Servidor (Bun + PostgreSQL): `base.ts` (tabelas, transações, migração), `regras.ts` (regras partilhadas), `publico.ts` (entrar e registar), `acoes/` (ações por área) |
+| `web/` | Ecrãs do Controlo e do Técnico (`app.js`, `app.css`) e o funcionamento sem rede (`sw.js`) |
+| `index.tsx`, `Dockerfile` | Ponto de entrada e como o Railway constrói e arranca o servidor |
 | `tests/` | Ensaios das regras (`regras-*.mjs`) e percursos nos ecrãs (`ecras-*.py`, com Playwright) |
 | `windows/` | Nexo.exe: janela própria, ícone junto ao relógio e avisos do Windows |
 | `android/` | Nexo.apk: abre a versão online no Chrome do telemóvel |
@@ -45,6 +46,12 @@ Para ecrã inteiro e atualizações diretas:
 1. Criar uma chave própria (`keytool -genkeypair -alias nexo -keyalg RSA -keysize 2048 -validity 10000 -keystore nexo.jks`) e guardá-la fora do repositório.
 2. Em *Settings → Secrets and variables → Actions*, criar `NEXO_KEYSTORE_B64` (o ficheiro em base64) e `NEXO_KEYSTORE_PASS`.
 3. No Railway, definir `ASSETLINKS` com a impressão digital SHA-256 da chave, no formato de *Digital Asset Links* para o pacote `pt.nexo.tecnico`.
+
+## Dados
+
+Cada entidade tem a sua tabela (`nota`, `visita`, `marcacao`, `equipamento`, `cliente`, `funcionario`, ...), com chave por empresa e referências verificadas pelo PostgreSQL: uma nota não pode apontar para um equipamento de outra empresa, nem uma visita para uma nota que não existe. Os restantes atributos de cada registo ficam em JSON (coluna `d`). Cada pedido à API corre numa transação.
+
+No primeiro arranque depois da mudança, os dados do formato antigo (tabela `doc`) passam para as novas tabelas e a tabela antiga fica guardada como `doc_antigo`.
 
 ## Notas
 

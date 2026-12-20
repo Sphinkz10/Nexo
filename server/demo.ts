@@ -1,0 +1,16 @@
+// Dados fictícios de exemplo (clientes, técnicos e historial) para experimentar a aplicação.
+import { sql, E, Er, J, now, nid, norm, T, HM, row, all, get, put, seq, TAB, ORDEM, exportarDocs, importarDoc } from "./base";
+import { need, aud, avisa, idem, colide, rep, nomeCli, disp, REGRAS, marcar, aplica } from "./regras";
+
+export async function demo(org: string, eu: string) {
+  const o = await get("*", "org", org); o.regras.catalogo = "Alimentação de papel: Gaveta 1, Gaveta 2, Rolos, Separador\nFixação: Fusor\nImagem: Tambor, Toner\nOutro: Geral"; await put("*", "org", o);
+  const f: any = {}; for (const [k, n] of [["mc", "Miguel Costa"], ["as", "Ana Silva"], ["lr", "Luís Reis"]]) { f[k] = nid(); await put(org, "func", { id: f[k], nome: n, email: n.toLowerCase().replace(" ", ".").replace("í", "i") + "." + org.slice(0, 5) + "@exemplo.pt", perfis: ["tecnico"], ativo: true, convite: String(100000 + Math.floor(Math.random() * 9e5)) }) }
+  const L: any = {}; for (const [n, m, l] of [["Clínica do Minho", "Rua da Estação, 18", "Monção"], ["Papelaria Central", "Largo da Feira, 4", "Valença"], ["Hotel do Parque", "Av. do Parque, 120", "Melgaço"], ["Farmácia Nova", "Rua Direita, 31", "Monção"], ["Oficina Lima", "Zona Industrial, Lote 7", "Valença"]]) { const c = nid(); L[n] = nid(); await put(org, "cli", { id: c, nome: n }); await put(org, "local", { id: L[n], cli: c, morada: m, localidade: l, contacto: "Receção" }) }
+  const eq = nid(); await put(org, "equip", { id: eq, marca: "Xerox", modelo: "C505", serie: "X5C-78421", norm: "X5C-78421", local: L["Clínica do Minho"], fatura: "FT 2024/103", venda: "2024-05-06", cobertura: "Por confirmar", preto: "42100", cor: "8250", mov: [{ em: "2024-05-06T10:00:00.000Z", local: L["Clínica do Minho"], autor: "Exemplo" }] });
+  for (const [m, md, s, l] of [["Brother", "MFC-L8690", "0BR-55120", "Papelaria Central"], ["HP", "LaserJet M428", "HPL-90211", "Hotel do Parque"]]) await put(org, "equip", { id: nid(), marca: m, modelo: md, serie: s, norm: s, local: L[l], cobertura: "Por confirmar", mov: [] });
+  for (const [num, dia, quem, cat, comp, ped, feito] of [[971, "2026-11-12", "Ana Silva", "Alimentação de papel", "Gaveta 2", "Encravamento na gaveta 2.", "Limpeza dos rolos de alimentação e teste de impressão."], [812, "2026-09-18", "Miguel Costa", "Alimentação de papel", "Gaveta 2", "Papel não é puxado na gaveta 2.", "Substituição do separador da gaveta 2."], [601, "2026-07-03", "Luís Reis", "Fixação", "Fusor", "Folhas saem manchadas.", "Substituição do fusor."]] as any[]) {
+    const id = nid(); await put(org, "nota", { id, num, equip: eq, local: L["Clínica do Minho"], pedido: ped, cat, comp, estado: "faturada", resp: ({ "Ana Silva": f.as, "Miguel Costa": f.mc, "Luís Reis": f.lr } as any)[quem], criada: dia + "T09:00:00.000Z", autor: "Exemplo", resultado: "Reparada", concluida: dia + "T11:00:00.000Z", fin: { decisao: "Faturada", ref: "FT 2026/" + num, data: dia, autor: "Exemplo", hist: [] } });
+    await put(org, "vis", { id: nid(), nota: id, num: 1, autor: quem, tipo: "conclusao", ini: dia + "T09:30", min: 40, feito, resultado: "Reparada", material: [], provas: {}, recebida: dia + "T11:00:00.000Z", est: "aceite" });
+  }
+  await put(org, "seq", { id: "ns", n: 47 });
+}
