@@ -1,0 +1,17 @@
+const U='http://localhost:3939/api';let ok=0,ko=0;
+const api=async(tok,a,p={})=>{const r=await fetch(U,{method:'POST',headers:{'content-type':'application/json',authorization:tok||''},body:JSON.stringify({a,...p})});return {s:r.status,...await r.json()}};
+const T=(n,c,x)=>{c?ok++:ko++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' -> '+JSON.stringify(x)))};
+const R=Math.random().toString(36).slice(2,7);
+let r=await api('', 'registar',{org:'Teste 3',nome:'Sofia Lima',email:`s3${R}@ex.pt`,pass:'segredo123',demo:true});const A=r.tok;
+let s=await api(A,'estado');const eu=s.eu,eq=s.equip.find(e=>e.serie=='X5C-78421');
+r=await api(A,'nota.guardar',{equip:eq.id,pedido:'Urgente',cat:'Outro',comp:'Geral',tec:eu.id,ini:'2026-12-21T09:00',prio:'urgente',prazo:'2026-12-22'});const N=r.id;
+s=await api(A,'estado');let n=s.nota.find(x=>x.id==N);T('prioridade e prazo guardados',n.prio=='urgente'&&n.prazo=='2026-12-22',n);
+r=await api(A,'nota.envio',{id:N,para:'cliente@ex.pt'});T('relatório: envio registado (rev 0 sem visitas)',r.s==200&&r.rev==0,r);
+await api(A,'vis.enviar',{op:'v'+R,nota:N,tipo:'conclusao',ini:'2026-12-21T09:00',min:30,feito:'Feito.',resultado:'Reparada',provas:{}});
+r=await api(A,'nota.envio',{id:N,para:'Cliente@ex.pt'});T('relatório: revisão 1 enviada',r.rev==1,r);
+r=await api(A,'nota.envio',{id:N,para:'cliente@ex.pt'});T('relatório: envio duplicado impedido',r.s==409&&r.campo=='repetir',r);
+r=await api(A,'nota.envio',{id:N,para:'cliente@ex.pt',repetir:true});T('relatório: novo envio só com confirmação',r.s==200,r);
+r=await api(A,'nota.envio',{id:N,para:'semarroba'});T('relatório: email obrigatório',r.s==422,r);
+s=await api(A,'estado');n=s.nota.find(x=>x.id==N);T('envios ficam registados com autor',n.envios.length==3&&n.envios[1].autor=='Sofia Lima'&&n.estado=='concluida',n.envios);
+r=await api(A,'auditoria');T('envio na auditoria',r.aud.some(a=>a.acao=='Relatório enviado ao cliente'));
+console.log(ok+' ok, '+ko+' falhas');

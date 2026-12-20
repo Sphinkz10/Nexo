@@ -1,0 +1,50 @@
+// Nexo para Android (Técnico): abre a versão online dentro do Chrome, em ecrã inteiro
+// quando o servidor reconhece a chave de assinatura (variável ASSETLINKS no Railway).
+plugins {
+    id 'com.android.application'
+}
+
+def numero = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+def chave = System.getenv('NEXO_KEYSTORE')
+
+android {
+    namespace 'pt.nexo.tecnico'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'pt.nexo.tecnico'
+        minSdk 23
+        targetSdk 34
+        versionCode numero
+        versionName "1.0.${numero}"
+    }
+    signingConfigs {
+        nexo {
+            if (chave) {
+                storeFile file(chave)
+                storePassword System.getenv('NEXO_KEYSTORE_PASS')
+                keyAlias 'nexo'
+                keyPassword System.getenv('NEXO_KEYSTORE_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Sem chave própria configurada, assina com a chave de desenvolvimento para poder instalar.
+            signingConfig chave ? signingConfigs.nexo : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

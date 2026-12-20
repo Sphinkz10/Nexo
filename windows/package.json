@@ -1,0 +1,17 @@
+{
+  "name": "nexo",
+  "productName": "Nexo",
+  "version": "1.0.0",
+  "description": "Nexo · Notas de serviço (Controlo)",
+  "author": "Nexo",
+  "main": "main.js",
+  "scripts": { "dist": "electron-builder --win portable --x64" },
+  "build": {
+    "appId": "pt.nexo.controlo",
+    "productName": "Nexo",
+    "files": ["main.js", "preload.js", "icon.png"],
+    "win": { "target": "portable", "icon": "icon.ico" },
+    "portable": { "artifactName": "Nexo.exe" }
+  },
+  "devDependencies": { "electron": "33.4.11", "electron-builder": "25.1.8" }
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nexo</string>
+    <string name="host_name" translatable="false">nexo-app-production-12c22c2d.up.railway.app</string>
+    <string name="launch_url" translatable="false">https://nexo-app-production-12c22c2d.up.railway.app/</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://nexo-app-production-12c22c2d.up.railway.app\"}}]</string>
+</resources>

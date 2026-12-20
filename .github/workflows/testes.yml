@@ -1,0 +1,38 @@
+# Corre os ensaios das regras de negócio contra um PostgreSQL limpo.
+name: Testes
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.tsx', 'tests/**', '.github/workflows/testes.yml']
+  workflow_dispatch:
+
+jobs:
+  regras:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: nexo
+          POSTGRES_DB: nexo
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Arrancar o servidor
+        env:
+          DATABASE_URL: postgres://postgres:nexo@localhost:5432/nexo
+          PORT: '3939'
+        run: |
+          bun run index.tsx > servidor.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:3939/saude && break; sleep 1; done
+      - name: Ensaios
+        run: |
+          for f in tests/regras-*.mjs; do echo "== $f"; node "$f" | tee saida.txt; grep -q " 0 falhas" saida.txt; done
+      - if: failure()
+        run: cat servidor.log

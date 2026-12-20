@@ -1,0 +1,34 @@
+const U='http://localhost:3939/api';let ok=0,ko=0;
+const api=async(tok,a,p={})=>{const r=await fetch(U,{method:'POST',headers:{'content-type':'application/json',authorization:tok||''},body:JSON.stringify({a,...p})});return {s:r.status,...await r.json()}};
+const T=(n,c,x)=>{c?ok++:ko++;console.log((c?'PASS ':'FAIL ')+n+(c?'':' -> '+JSON.stringify(x)))};
+const R=Math.random().toString(36).slice(2,7);
+let r=await api('', 'registar',{org:'Teste 4',nome:'Sofia Lima',email:`s4${R}@ex.pt`,pass:'segredo123',demo:true});const A=r.tok;
+let s=await api(A,'estado');const mig=s.func.find(f=>f.nome=='Miguel Costa'),ana=s.func.find(f=>f.nome=='Ana Silva'),eq=s.equip.find(e=>e.serie=='X5C-78421');
+const M=(await api('', 'convite',{email:mig.email,codigo:mig.convite,pass:'tecnico123'})).tok;
+await api(A,'art.guardar',{nome:'Rolo de alimentação',ref:'RA-22'});s=await api(A,'estado');const art=s.art[0].id;
+const mv=(tipo,x)=>api(A,'stock.mover',{tipo,art,...x});
+r=await mv('entrega',{q:1,tec:mig.id});T('stock: não entrega sem armazém',r.s==409,r);
+await mv('entrada',{q:10});r=await mv('entrega',{q:4,tec:mig.id});T('stock: entrega à viatura',r.s==200,r);
+r=await mv('entrega',{q:20,tec:mig.id});T('stock: armazém insuficiente',r.s==409&&/só tem 6/.test(r.erro),r);
+r=await api(M,'stock.mover',{tipo:'entrada',art,q:5});T('stock: técnico não mexe no armazém',r.s==403,r);
+r=await api(A,'nota.guardar',{equip:eq.id,pedido:'Rolos',cat:'Alimentação de papel',comp:'Gaveta 2',tec:mig.id,ini:'2026-12-21T09:30'});const N=r.id,NUM=r.num;
+r=await mv('reserva',{q:2,num:NUM});T('stock: reserva para nota ativa',r.s==200,r);r=await mv('reserva',{q:2,num:9999});T('stock: reserva exige nota ativa',r.s==422,r);
+let sm=await api(M,'estado');T('técnico vê artigos e só a sua viatura',sm.art.length==1&&sm.mov.every(m=>m.tec==mig.id)&&sm.mov.length==1,sm.mov);
+const P={op:'s'+R,nota:N,tipo:'conclusao',ini:'2026-12-21T09:30',min:45,feito:'Substituí os rolos.',resultado:'Reparada',provas:{},pecas:[{art,q:2}],material:['1 × parafuso']};
+await api(M,'vis.enviar',P);await api(M,'vis.enviar',P);s=await api(A,'estado');
+const ap=s.mov.filter(m=>m.tipo=='aplicacao');T('stock: baixa única após reenvio',ap.length==1&&ap[0].q==2&&ap[0].tec==mig.id,ap);
+T('material da visita inclui as peças',s.vis.find(v=>v.id=='s'+R).material.join('|')=='1 × parafuso|2 × Rolo de alimentação',s.vis.find(v=>v.id=='s'+R).material);
+r=await mv('devolucao',{q:3,tec:mig.id});T('stock: viatura insuficiente para devolver',r.s==409&&/só tem 2/.test(r.erro),r);
+r=await mv('devolucao',{q:2,tec:mig.id});T('stock: devolução',r.s==200,r);
+// conflito: sem baixa até resolver
+r=await api(A,'nota.guardar',{equip:eq.id,pedido:'x',cat:'Outro',comp:'Geral',tec:mig.id,ini:'2026-12-22T09:30'});const N2=r.id;await mv('entrega',{q:3,tec:mig.id});
+await api(A,'marc.guardar',{nota:N2,tec:ana.id,ini:'2026-12-22T14:00',agora:'2026-12-20T00:00'});
+r=await api(M,'vis.enviar',{op:'c'+R,nota:N2,tipo:'conclusao',ini:'2026-12-22T09:40',min:10,feito:'Troquei.',resultado:'Reparada',provas:{},pecas:[{art,q:1}]});
+s=await api(A,'estado');T('stock: visita em conflito não dá baixa',r.est=='rever'&&s.mov.filter(m=>m.tipo=='aplicacao').length==1);
+await api(A,'vis.resolver',{id:'c'+R,decisao:'manter',just:'ok'});s=await api(A,'estado');T('stock: baixa ao manter a visita',s.mov.filter(m=>m.tipo=='aplicacao').length==2);
+// conhecimento
+r=await api(A,'sol.guardar',{vis:'s'+R,texto:'Substituir os dois rolos e testar 20 folhas.'});T('solução validada',r.s==200,r);
+r=await api(A,'sol.guardar',{vis:'s'+R,texto:'x'});T('solução não duplica',r.s==409,r);
+r=await api(M,'sol.guardar',{vis:'s'+R,texto:'x'});T('técnico não valida soluções',r.s==403,r);
+sm=await api(M,'estado');T('técnico recebe a solução com origem e autor',sm.sol.length==1&&sm.sol[0].modelo=='C505'&&sm.sol[0].autor=='Miguel Costa'&&sm.sol[0].nota==NUM,sm.sol);
+console.log(ok+' ok, '+ko+' falhas');
